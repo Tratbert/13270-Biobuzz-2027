@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
+import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -19,15 +21,19 @@ public class turretTestingDrive extends OpMode {
 
     Pose startPose = new Pose(72, 72 , Math.toRadians(90));
 
+    double minNectarAngle = 10;
+    double maxNectarAngle = 350;
+    double minPollenAngle = 10;
+    double maxPollenAngle = 350;
 
-    double nectarkP = 0.0071;
-    double nectarkI = 0.0002;
-    double nectarkD = 0;
-    double nectarkFriction = 0.0570;
-    double pollenkP = 0.003;
-    double pollenkI = 0.000;
-    double pollenkD = 0;
-    double pollenkFriction = 0.0450;
+    double nectarkP = 0.0092;
+    double nectarkI = 0.0006;
+    double nectarkD = 0.0002;
+    double nectarkFriction = 0.055;
+    double pollenkP = 0.0027;
+    double pollenkI = 0;
+    double pollenkD = 0.021;
+    double pollenkFriction = 0.05;
     Servo nectarTurret;
     AnalogInput nectarEncoder;
     Servo pollenTurret;
@@ -80,6 +86,8 @@ public class turretTestingDrive extends OpMode {
 
     @Override
     public void loop() {
+
+        follower.update();
         Pose robotPose = follower.pose();
         x = robotPose.x();
         y = robotPose.y();
@@ -107,6 +115,9 @@ public class turretTestingDrive extends OpMode {
         if(targetNectarAngle < 0){
             targetNectarAngle +=360;
         }
+        if(targetNectarAngle<=minNectarAngle || targetNectarAngle >= maxNectarAngle){
+            targetNectarAngle = 180;
+        }
         double nectarVoltage = nectarEncoder.getVoltage();
         double nectarAngle = (nectarVoltage/3.300538)*360.0;
         telemetry.addData("nectar angle: ", nectarAngle);
@@ -126,10 +137,10 @@ public class turretTestingDrive extends OpMode {
 
         double nectarOut = (nectarkP*nectarError) + (nectarkI*nectarIntegralSum) + (nectarkD* nectarDerivitive);
         telemetry.addData("Nectar Out" , nectarOut);
-        if(Math.abs(nectarError) < 3){
+        if(Math.abs(nectarError) < 2){
             nectarkFriction = 0;
         } else {
-            nectarkFriction = 0.057;
+            nectarkFriction = 0.055;
         }
 
 
@@ -159,6 +170,9 @@ public class turretTestingDrive extends OpMode {
         if(targetPollenAngle < 0){
             targetPollenAngle +=360;
         }
+        if(targetPollenAngle<=minPollenAngle || targetPollenAngle >= maxPollenAngle){
+            targetPollenAngle = 180;
+        }
         double pollenVoltage = pollenEncoder.getVoltage();
         double pollenAngle = (pollenVoltage /3.300538)*360.0;
         double pollenError = targetPollenAngle -pollenAngle;
@@ -177,10 +191,10 @@ public class turretTestingDrive extends OpMode {
 
         double pollenOut = (pollenkP*pollenError) + (pollenkI*pollenIntegralSum) + (pollenkD* pollenDerivitive);
         telemetry.addData("pollenOut" , pollenOut);
-        if(Math.abs(pollenError) < 3){
+        if(Math.abs(pollenError) < 2){
             pollenkFriction = 0;
         } else {
-            pollenkFriction = 0.0450;
+            pollenkFriction = 0.05;
         }
 
 
@@ -202,11 +216,18 @@ public class turretTestingDrive extends OpMode {
 
         pollenLastError = pollenError;
         pollenLastAngle = pollenAngle;
-        follower.manual(
+        DrivePowers powers = ManualDrive.fieldCentric(
                 -gamepad1.left_stick_y,
                 -gamepad1.left_stick_x,
-                -gamepad1.right_stick_x
+                -gamepad1.right_stick_x,
+                follower.pose().heading()
         );
+        follower.manual(powers);
+//        follower.manual(
+//                -gamepad1.left_stick_y,
+//                -gamepad1.left_stick_x,
+//                -gamepad1.right_stick_x
+//        );
         follower.update();
 
 

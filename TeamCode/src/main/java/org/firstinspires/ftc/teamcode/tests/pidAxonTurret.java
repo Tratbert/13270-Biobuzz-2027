@@ -13,15 +13,17 @@ public class pidAxonTurret extends OpMode {
 
     Servo nectarTurret;
     AnalogInput nectarEncoder;
-    double kp = 0.0071;
-    double ki = 0.0002;
+    double kp = 0;
+    double ki = 0;
     double kd = 0;
-    double kFriction = 0.057;
+    double kFriction = 0.055;
     double integralSum = 0;
     double lastError = 0;
     double lastAngle = 0;
-    double[] steps = {0.00001,0.0001,0.001,0.01,0.1,1};
+    double[] steps = {0.00001,0.0001,0.001,0.01,0.1,1, 10};
     int Step = 0;
+
+    double adder = 0;
 
     double maxIntegralSum = 250;
     double a = 1;
@@ -62,49 +64,81 @@ public class pidAxonTurret extends OpMode {
         nectarEncoder = hardwareMap.get(AnalogInput.class, "nectarEncoder");
     }
 
+    public void start(){
+        timer.reset();
+    }
 
     @Override
     public void loop() {
         loopTimer.reset();
+        double nectarX = x + 6.5*Math.cos(heading + Math.toRadians(222));
+        double nectarY = y + 6.5 * Math.sin(heading + Math.toRadians(222));
+
+        double xDiff = targetX-nectarX;
+        double yDiff = targetY-nectarY;
+
+
+        double targetAngleRad = Math.atan2(yDiff,xDiff);
+        double targetAngleDeg = Math.toDegrees(targetAngleRad)*-1 + 360;
+
         if(targetAngleDeg < 0){
             targetAngleDeg += 360;
         }
-//        if(gamepad1.rightBumperWasPressed()){
-//            Step++;
-//        }
-//        if(gamepad1.leftBumperWasPressed()){
-//            Step--;
-//        }
-//        if(gamepad1.yWasPressed()){
-//            kp += steps[Step%6];
-//        }
-//        if(gamepad1.aWasPressed()){
-//            kp -= steps[Step%6];
-//        }
-//        if(gamepad1.dpadUpWasPressed()){
-//            ki += steps[Step%6];
-//        }
-//        if(gamepad1.dpadDownWasPressed()){
-//            ki -= steps[Step%6];
-//        }
-//        if(gamepad1.dpadRightWasPressed()){
-//            kd += steps[Step%6];
-//        }
-//        if(gamepad1.dpadLeftWasPressed()){
-//            kd -= steps[Step%6];
-//        }
-//        if(gamepad1.xWasPressed()){
-//            kFriction += steps[Step%6];
-//        }
-//        if(gamepad1.bWasPressed()){
-//            kFriction-= steps[Step%6];
-//        }
-//        telemetry.addData("ki: ", ki);
-//        telemetry.addData("kp: ", kp);
-//        telemetry.addData("kd ", kd);
-//        telemetry.addData("kFriction: ",kFriction);
-//        telemetry.addData("Step: ", Step);
-//        telemetry.addData("Steps: ", steps[Step%6]);
+        if(gamepad1.rightBumperWasPressed()){
+            Step++;
+        }
+        if(gamepad1.leftBumperWasPressed()){
+            Step--;
+        }
+        if(gamepad1.yWasPressed()){
+            kp += steps[Step%7];
+        }
+        if(gamepad1.aWasPressed()){
+            kp -= steps[Step%7];
+        }
+        if(gamepad1.dpadUpWasPressed()){
+            ki += steps[Step%7];
+        }
+        if(gamepad1.dpadDownWasPressed()){
+            ki -= steps[Step%7];
+        }
+        if(gamepad1.dpadRightWasPressed()){
+            kd += steps[Step%7];
+        }
+        if(gamepad1.dpadLeftWasPressed()){
+            kd -= steps[Step%7];
+        }
+        if(gamepad1.xWasPressed()){
+            kFriction += steps[Step%7];
+        }
+        if(gamepad1.bWasPressed()){
+            kFriction-= steps[Step%7];
+        }
+        if(gamepad2.rightBumperWasPressed()){
+            adder+=steps[Step%7];
+        }
+        if(gamepad2.leftBumperWasPressed()){
+            adder-=steps[Step%7];
+        }
+        if(gamepad2.dpadUpWasPressed()){
+            y+=adder;
+        }
+        if(gamepad2.dpadDownWasPressed()){
+            y-=adder;
+        }
+        if(gamepad2.dpadRightWasPressed()){
+            x+=adder;
+        }
+        if(gamepad2.dpadLeftWasPressed()){
+            x-=adder;
+        }
+
+        telemetry.addData("ki: ", ki);
+        telemetry.addData("kp: ", kp);
+        telemetry.addData("kd ", kd);
+        telemetry.addData("kFriction: ",kFriction);
+        telemetry.addData("Step: ", Step);
+        telemetry.addData("Steps: ", steps[Step%7]);
 
         double voltage = nectarEncoder.getVoltage();
 
@@ -130,10 +164,10 @@ public class pidAxonTurret extends OpMode {
         }
         double out = (kp*error) + (ki*integralSum) + (kd*derivitive);
         telemetry.addData("Out" , out);
-        if(Math.abs(error) < 3){
+        if(Math.abs(error) < 2){
             kFriction = 0;
         } else {
-            kFriction = 0.057;
+            kFriction = 0.055;
         }
 
 
@@ -167,6 +201,9 @@ public class pidAxonTurret extends OpMode {
         telemetry.addData("Derivative: ", derivitive);
         telemetry.addData("Loop Timer: ", loopTimer.milliseconds());
         telemetry.addData("Out: ", out);
+        telemetry.addData("Adderall: ", adder);
+        telemetry.addData("x: ", x);
+        telemetry.addData("y: ", y);
         telemetry.update();
 
     }

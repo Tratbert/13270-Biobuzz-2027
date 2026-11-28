@@ -143,7 +143,7 @@ public class main extends OpMode {
 
         double nectarOut = (nectarkP*nectarError) + (nectarkI*nectarIntegralSum) + (nectarkD* nectarDerivitive);
         telemetry.addData("Nectar Out" , nectarOut);
-        if(Math.abs(nectarError) < 3){
+        if(Math.abs(nectarError) < 2){
             nectarkFriction = 0;
         } else {
             nectarkFriction = 0.057;
@@ -200,10 +200,10 @@ public class main extends OpMode {
 
         double pollenOut = (pollenkP*pollenError) + (pollenkI*pollenIntegralSum) + (pollenkD* pollenDerivitive);
         telemetry.addData("pollenOut" , pollenOut);
-        if(Math.abs(pollenError) < 3){
+        if(Math.abs(pollenError) < 2){
             pollenkFriction = 0;
         } else {
-            pollenkFriction = 0.0450;
+            pollenkFriction = 0.05;
         }
 
 

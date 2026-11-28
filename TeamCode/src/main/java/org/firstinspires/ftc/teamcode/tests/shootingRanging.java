@@ -36,9 +36,9 @@ public class shootingRanging extends OpMode {
 
     @Override
     public void init() {
-        shooter = hardwareMap.get(DcMotorEx.class, "shooterPollen");
-        intake = hardwareMap.get(DcMotor.class, "intakeMotor");
-        sorter = hardwareMap.get(DcMotor.class, "sorterMotor");
+        shooter = hardwareMap.get(DcMotorEx.class, "pollenShooter");
+        intake = hardwareMap.get(DcMotor.class, "intake");
+        sorter = hardwareMap.get(DcMotor.class, "sorter");
     }
 
     @Override
