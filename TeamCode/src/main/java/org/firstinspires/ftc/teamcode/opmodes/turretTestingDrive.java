@@ -110,7 +110,7 @@ public class turretTestingDrive extends OpMode {
         double nectarToGoalRad = (Math.atan2(nectarYDiff,nectarXDiff)-heading);
         nectarToGoalRad = (nectarToGoalRad % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
         telemetry.addData("NectarToGoalRad: ", nectarToGoalRad);
-        double targetNectarAngle = (Math.toDegrees(nectarToGoalRad))*-1 + 360;
+        double targetNectarAngle = ((Math.toDegrees(nectarToGoalRad))*-1 + 360)*-1 + 360;
         telemetry.addData("target Nectar Angle: ", targetNectarAngle);
         if(targetNectarAngle < 0){
             targetNectarAngle +=360;
@@ -166,7 +166,7 @@ public class turretTestingDrive extends OpMode {
         double pollenYDiff = targetY-pollenY;
         double pollenToGoalRad = Math.atan2(pollenYDiff, pollenXDiff) - heading;
         pollenToGoalRad = (pollenToGoalRad % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-        double targetPollenAngle = (Math.toDegrees(pollenToGoalRad))*-1 + 360;
+        double targetPollenAngle = ((Math.toDegrees(pollenToGoalRad))*-1 + 360)*-1 + 360;
         if(targetPollenAngle < 0){
             targetPollenAngle +=360;
         }

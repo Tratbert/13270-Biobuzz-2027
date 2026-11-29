@@ -60,8 +60,8 @@ public class pidAxonTurret extends OpMode {
 
     @Override
     public void init() {
-        nectarTurret = hardwareMap.get(Servo.class, "turretNectar");
-        nectarEncoder = hardwareMap.get(AnalogInput.class, "nectarEncoder");
+        nectarTurret = hardwareMap.get(Servo.class, "turretPollen");
+        nectarEncoder = hardwareMap.get(AnalogInput.class, "pollenEncoder");
     }
 
     public void start(){
@@ -79,11 +79,20 @@ public class pidAxonTurret extends OpMode {
 
 
         double targetAngleRad = Math.atan2(yDiff,xDiff);
-        double targetAngleDeg = Math.toDegrees(targetAngleRad)*-1 + 360;
+        double targetAngleDeg = (Math.toDegrees(targetAngleRad)*-1 + 360);
+
 
         if(targetAngleDeg < 0){
             targetAngleDeg += 360;
         }
+        if(targetAngleDeg > 180){
+            targetAngleDeg-=180;
+            telemetry.addLine("This is being subtracted!");
+        } else if (targetAngleDeg <= 180) {
+            targetAngleDeg+=180;
+            telemetry.addLine("This is being added!");
+        }
+
         if(gamepad1.rightBumperWasPressed()){
             Step++;
         }

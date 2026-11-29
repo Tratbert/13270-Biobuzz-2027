@@ -82,21 +82,17 @@ public class soloAuto extends OpMode {
 
     private final PoseFactory p = PoseFactory.degrees();
 
-    private final Pose startPose = p.of(57,8.5, 180);
-    private final Pose readyFlower4 = p.of(17, 46, 180);
-    private final Pose intakeFlower4 = p.of(13.5,46, 180 );
-    private final Pose readyFlower1 = p.of(43, 118, 90);
-    private final Pose intakeFlower1 = p.of(43, 122.5, 90);
-    private final Pose intakeNectar = p.of(12, 106.5,180);
-    private final Pose intakeNectarControl = new Pose(45.67, 107.4);
+    private final Pose startPose = p.of(56.5,9, 90);
+    private final Pose readyFlower4 = p.of(15.5, 46, 180);
+    private final Pose intakeFlower4 = p.of(13,46, 180 );
 
-    private final Pose readyToShootNectar = p.of(56.5, 18, 270);
-    private final Pose readyToShootNectarControl = new Pose (85.41, 149.71);
+    private final Pose shootFlower4 = p.of(36, 120, 270);
+    private final Pose readyFlower1 = p.of(48, 127, 90);
+    private final Pose intakeFlower1 = p.of(48, 130.5, 90);
+    private final Pose readyShootFlower1 = p.of(48, 125.5, 90);
+    private final Pose shootFlower1 = p.of(24, 120, 270);
 
-    private final  Pose readyToIntakeGarden = p.of(46.5, 16, 180);
-    private final Pose intakeGarden = p.of(12, 9, 180);
-    private final Pose park = p.of(12, 93.5, 180);
-    private final Pose parkControl = new Pose(46.15, 45.51);
+    private final Pose park = p.of(12, 82, 180);
 
     Command lowerFlowerSlope = instant(()-> flowerSlope.setPosition(1));
     Command raiseFlowerSlope = instant(()-> flowerSlope.setPosition(0));
@@ -121,31 +117,26 @@ public class soloAuto extends OpMode {
     private Path intakingFlower4(){
         return line(readyFlower4, intakeFlower4).linear(readyFlower4, intakeFlower4);
     }
-
+    private Path toShootFlower4(){
+        return line(intakeFlower4, shootFlower4).linear(intakeFlower4, shootFlower4);
+    }
     private Path toFlower1(){
-        return line(intakeFlower4, readyFlower1).linear(intakeFlower4, readyFlower1);
+        return line(shootFlower4, readyFlower1).linear(shootFlower4, readyFlower1);
     }
 
     private Path intakingFlower1(){
         return line(readyFlower1, intakeFlower1).linear(readyFlower1, intakeFlower1);
     }
-
-    private Path intakingNectar(){
-        return curve(intakeFlower1, intakeNectarControl, intakeNectar).linear(intakeFlower1, intakeNectar);
+    private Path readyToShootFlower1(){
+        return line(intakeFlower1, readyShootFlower1).linear(intakeFlower1, readyShootFlower1);
     }
-
-    private Path shootingNectar(){
-        return curve(intakeNectar, readyToShootNectarControl,readyToShootNectar).linear(intakeNectar,readyToShootNectar);
-    }
-    private Path readyIntakeGarden(){
-        return line(readyToShootNectar, readyToIntakeGarden).linear(readyToShootNectar, readyToIntakeGarden);
-    }
-    private Path intakingGarden(){
-        return line(readyToIntakeGarden, intakeGarden).linear(readyToIntakeGarden, intakeGarden);
+    private Path shootingFlower1(){
+        return line(readyShootFlower1, shootFlower1).linear(readyShootFlower1, shootFlower1);
     }
     private Path parking(){
-        return curve(intakeGarden, parkControl, park).linear(intakeGarden, park);
+        return line(shootFlower1, park).linear(shootFlower1, park);
     }
+
 
     Command shootInitial = sequential(
             intakeIn,
@@ -160,26 +151,41 @@ public class soloAuto extends OpMode {
             lowerFlowerSlope
     );
 
-    Command toFlower1Complete = sequential(
+    Command intakeFlower4Complete = sequential(
+            follow(follower, intakingFlower4())
+    );
+    Command shootFlower4Complete = sequential(
             pauseForIntake,
-            follow(follower, toFlower1()),
+            follow(follower, toShootFlower4()),
             waitForShooter,
             openShooterGate,
-            waitForShooter,
+            pauseForShooter,
             closeShooterGate
     );
-
-    Command toNectarPath = parallel(
-            follow(follower, intakingNectar()),
+    Command toFlower1Complete = sequential(
+            follow(follower, toFlower1())
+    );
+    Command intakeFlower1Complete = sequential(
+            follow(follower, intakingFlower1())
+    );
+    Command readyShootFlower4Complete = sequential(
+            pauseForIntake,
+            follow(follower, readyToShootFlower1())
+    );
+    Command shootFlower1Complete = sequential(
+            follow(follower, shootingFlower1()),
+            waitForShooter,
+            openShooterGate,
+            pauseForShooter,
+            closeShooterGate
+    );
+    Command parkingComplete = parallel(
+            follow(follower, parking()),
             raiseFlowerSlope
     );
-    Command nectarPathComplete = sequential(
-            pauseForIntake,
-            openShooterGate,
-            waitForShooter,
-            closeShooterGate,
-            toNectarPath
-    );
+
+
+
 
     private Command autoRoutine(){
         return sequential(
