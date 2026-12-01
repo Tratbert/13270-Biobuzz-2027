@@ -100,35 +100,59 @@ public class soloAuto extends OpMode {
 
     private final PoseFactory p = PoseFactory.degrees();
 
-    private final Pose startPose = p.of(56.5,9, 90);
-    private final Pose readyFlower4 = p.of(15.5, 46, 180);
-    private final Pose intakeFlower4 = p.of(13,46, 180 );
+    private final Pose startPose = p.of(57,9, 90);
+
+    private final Pose scorePreloadPose = p.of(57, 27, 90);
+    private final Pose readyFlower4 = p.of(23, 50, 180);
+    private final Pose intakeFlower4 = p.of(21,50, 180 );
 
     private final Pose shootFlower4 = p.of(48, 116, 270);
-    private final Pose readyFlower1 = p.of(48, 127, 90);
-    private final Pose intakeFlower1 = p.of(48, 130.5, 90);
+    private final Pose readyFlower1 = p.of(42, 120, 90);
+    private final Pose intakeFlower1 = p.of(42, 123, 90);
     private final Pose readyShootFlower1 = p.of(48, 125.5, 90);
     private final Pose shootFlower1 = p.of(48, 116, 270);
 
-    private final Pose park = p.of(12, 82, 180);
+    private final Pose park = p.of(20, 100, 180);
 
+
+
+    @Override
+    public void init() {
+        Scheduler.reset();
+        flowerSlope = hardwareMap.get(Servo.class, "flowerSlope");
+        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
+        sorter = hardwareMap.get(DcMotor.class, "sorter");
+        intake = hardwareMap.get(DcMotor.class, "intake");
+        pollenShooter = hardwareMap.get(DcMotorEx.class, "pollenShooter");
+        pollenTurret = hardwareMap.get(Servo.class, "turretPollen");
+        pollenEncoder = hardwareMap.get(AnalogInput.class, "pollenEncoder");
+        nectarShooter = hardwareMap.get(DcMotorEx.class, "nectarShooter");
+        nectarTurret = hardwareMap.get(Servo.class, "turretNectar");
+        nectarEncoder = hardwareMap.get(AnalogInput.class, "nectarEncoder");
+        follower = Constants.create(hardwareMap);
+        follower.setPose(startPose);
+        follower.update();
+    }
     Command lowerFlowerSlope = instant(()-> flowerSlope.setPosition(0));
     Command raiseFlowerSlope = instant(()-> flowerSlope.setPosition(1));
 
     Command openShooterGate = instant(()-> shooterGate.setPosition(1));
     Command closeShooterGate = instant(()-> shooterGate.setPosition(0));
-    Command sorterIn = instant(()-> sorter.setPower(1));
+    Command sorterIn = instant(()-> sorter.setPower(-1));
     Command sorterStop = instant(()-> sorter.setPower(0));
-    Command intakeIn = instant(()-> intake.setPower(1));
+    Command intakeIn = instant(()-> intake.setPower(-1));
     Command intakeStop = instant(()-> intake.setPower(0));
 
     Command pauseForShooter = waitMs(2000);
     Command waitForShooter = waitUntil(()-> pollenShooter.getVelocity() > 0.95 * pollenTargetVel);
     Command pauseForIntake = waitMs(3000);
 
+    private Path scoringPreloads(){
+        return line(startPose, scorePreloadPose).linear(startPose,scorePreloadPose);
+    }
 
     private Path toFlower4(){
-        return line(startPose, readyFlower4).linear(startPose, readyFlower4);
+        return line(scorePreloadPose, readyFlower4).linear(scorePreloadPose, readyFlower4);
     }
 
 
@@ -157,84 +181,56 @@ public class soloAuto extends OpMode {
 
 
     Command shootInitial = sequential(
+            closeShooterGate,
             intakeIn,
             sorterIn,
-            waitForShooter,
+//            waitForShooter,
             openShooterGate,
             pauseForShooter,
             closeShooterGate
-    );
-    Command toFlower4Complete = parallel(
-            follow(follower, toFlower4()),
-            lowerFlowerSlope
     );
 
-    Command intakeFlower4Complete = sequential(
-            follow(follower, intakingFlower4())
-    );
+
     Command shootFlower4Complete = sequential(
-            pauseForIntake,
-            follow(follower, toShootFlower4()),
-            waitForShooter,
+//            waitForShooter,
             openShooterGate,
             pauseForShooter,
             closeShooterGate
     );
-    Command toFlower1Complete = sequential(
-            follow(follower, toFlower1())
-    );
-    Command intakeFlower1Complete = sequential(
-            follow(follower, intakingFlower1())
-    );
-    Command readyShootFlower1Complete = sequential(
-            pauseForIntake,
-            follow(follower, readyToShootFlower1())
-    );
+
+
+
     Command shootFlower1Complete = sequential(
-            follow(follower, shootingFlower1()),
-            waitForShooter,
+//            waitForShooter,
             openShooterGate,
             pauseForShooter,
             closeShooterGate
     );
-    Command parkingComplete = parallel(
-            follow(follower, parking()),
-            raiseFlowerSlope
-    );
+
 
 
 
 
     private Command autoRoutine(){
         return sequential(
+                follow(follower, scoringPreloads()),
                 shootInitial,
-                toFlower4Complete,
-                intakeFlower4Complete,
+                lowerFlowerSlope,
+                follow(follower, toFlower4()),
+                follow(follower, intakingFlower4()),
+                pauseForIntake,
+                follow(follower, toShootFlower4()),
                 shootFlower4Complete,
-                toFlower1Complete,
-                intakeFlower1Complete,
-                readyShootFlower1Complete,
+                follow(follower, toFlower1()),
+                follow(follower, intakingFlower1()),
+                pauseForIntake,
+                follow(follower, readyToShootFlower1()),
+                follow(follower, shootingFlower1()),
                 shootFlower1Complete,
-                parkingComplete
-        );
-    }
+                raiseFlowerSlope,
+                follow(follower, parking())
 
-    @Override
-    public void init() {
-        Scheduler.reset();
-        flowerSlope = hardwareMap.get(Servo.class, "flowerSlope");
-        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
-        sorter = hardwareMap.get(DcMotor.class, "sorter");
-        intake = hardwareMap.get(DcMotor.class, "intake");
-        pollenShooter = hardwareMap.get(DcMotorEx.class, "pollenShooter");
-        pollenTurret = hardwareMap.get(Servo.class, "turretPollen");
-        pollenEncoder = hardwareMap.get(AnalogInput.class, "pollenEncoder");
-        nectarShooter = hardwareMap.get(DcMotorEx.class, "nectarShooter");
-        nectarTurret = hardwareMap.get(Servo.class, "turretNectar");
-        nectarEncoder = hardwareMap.get(AnalogInput.class, "nectarEncoder");
-        follower = Constants.create(hardwareMap);
-        follower.setPose(startPose);
-        follower.update();
+        );
     }
 
     @Override
@@ -252,9 +248,11 @@ public class soloAuto extends OpMode {
         y = robotPose.y();
         if(y > 72){
             targetY = 144-52.5;
+            targetX = 57.5;
         }
         if(y <= 72){
             targetY = 52.5;
+            targetX= 57.5;
         }
         heading = robotPose.heading();
         telemetry.addData("X: ", x);
@@ -262,12 +260,14 @@ public class soloAuto extends OpMode {
         telemetry.addData("Heading: ", heading);
         double pollenX = x + 7.81205*Math.cos(heading + Math.toRadians(140.194429));
         double pollenY = y + 7.81205*Math.sin(heading + Math.toRadians(140.194429));
+
         double nectarX = x + 6.5*Math.cos(heading + Math.toRadians(222));
         double nectarY = y + 6.5 * Math.sin(heading + Math.toRadians(222));
         double nectarXDiff = targetX-nectarX;
         double nectarYDiff = targetY-nectarY;
         double nectarToGoalRad = (Math.atan2(nectarYDiff,nectarXDiff)-heading);
         nectarToGoalRad = (nectarToGoalRad % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+        telemetry.addData("Nectar angle: ", Math.toDegrees(nectarToGoalRad));
         double targetNectarAngle = (Math.toDegrees(nectarToGoalRad))*-1 + 360;
         if(targetNectarAngle < 0){
             targetNectarAngle +=360;
@@ -325,10 +325,10 @@ public class soloAuto extends OpMode {
         nectarLastAngle = nectarAngle;
         distanceToGoalPollen = Math.sqrt(Math.pow((57.5-pollenX), 2) + Math.pow((targetY-pollenY), 2));
         distanceToGoalNectar = Math.sqrt(Math.pow((57.5-nectarX), 2) + Math.pow((targetY-nectarY), 2));
-
+        telemetry.addData("pollen distance to goal: ", distanceToGoalPollen);
         telemetry.addData("Distance to Goal", Math.sqrt(Math.pow((57.5-x), 2) + Math.pow((52.5-y), 2)));
-        pollenTargetVel= -0.0553452 * distanceToGoalPollen * distanceToGoalPollen - 3.06417 * distanceToGoalPollen -1298.16673;
-        nectarTargetVel = -0.121927 * distanceToGoalNectar * distanceToGoalNectar + 26.48003 * distanceToGoalNectar + 753.82619;
+        pollenTargetVel= 0.0553452 * distanceToGoalPollen * distanceToGoalPollen + 3.06417 * distanceToGoalPollen +1298.16673;
+        nectarTargetVel = 0.121927 * distanceToGoalNectar * distanceToGoalNectar - 26.48003 * distanceToGoalNectar - 753.82619;
         double pollenXDiff = targetX-pollenX;
         double pollenYDiff = targetY-pollenY;
         double pollenToGoalRad = Math.atan2(pollenYDiff, pollenXDiff) - heading;
@@ -388,6 +388,10 @@ public class soloAuto extends OpMode {
 
         pollenLastError = pollenError;
         pollenLastAngle = pollenAngle;
+        telemetry.addData("nectar target vel: ", nectarTargetVel);
+        telemetry.addData("pollen target vel: ", pollenTargetVel);
+        telemetry.addData("nectar vel: ", nectarShooter.getVelocity());
+        telemetry.addData("pollen vel: ", pollenShooter.getVelocity());
         nectarShooter.setPower(nectars.nectarOut(nectarTargetVel, nectarShooter.getVelocity()));
         pollenShooter.setPower(pollens.pollenOut(pollenTargetVel, pollenShooter.getVelocity()));
         timer.reset();

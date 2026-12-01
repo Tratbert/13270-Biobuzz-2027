@@ -110,7 +110,7 @@ public class practiceMain extends OpMode {
         x = robotPose.x();
         y = robotPose.y();
         if(y > 72){
-            targetY = 144-45;
+            targetY = 144-46;
             targetX = 63;
         }
         if(y <= 72){
@@ -265,19 +265,19 @@ public class practiceMain extends OpMode {
         }
         telemetry.addData("shooter gate pose: ", shooterGate.getPosition());
 
-        if(gamepad1.left_trigger > 0){
+        if(gamepad2.left_trigger > 0){
             sorter.setPower(1);
             intake.setPower(1);
         }
-        if(gamepad1.right_trigger > 0){
+        if(gamepad2.right_trigger > 0){
             sorter.setPower(-1);
             intake.setPower(-1);
         }
-        if(gamepad1.right_trigger == 0 && gamepad1.left_trigger == 0){
+        if(gamepad2.right_trigger == 0 && gamepad2.left_trigger == 0){
             sorter.setPower(0);
             intake.setPower(0);
         }
-        if(gamepad1.bWasPressed()){
+        if(gamepad2.bWasPressed()){
             flowerSlope.setPosition(flowerSlopeIndicator%2);
             flowerSlopeIndicator++;
 
