@@ -2,9 +2,9 @@ package org.firstinspires.ftc.teamcode.opmodes;
 
 public class pollenPID {
 
-    double kP = 0.0072;
-    double kV = 0.0002;
-    double kS = 0.1;
+    double kP = 0.0079;
+    double kV = 0.0003;
+    double kS = 0.09;
 
     public pollenPID(){}
 

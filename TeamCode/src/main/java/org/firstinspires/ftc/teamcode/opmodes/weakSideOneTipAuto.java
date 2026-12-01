@@ -1,7 +1,22 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
+import static com.pedropathing.api.Paths.curve;
+import static com.pedropathing.api.Paths.line;
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.parallel;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+
+import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.AnalogInput;
@@ -12,24 +27,28 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@TeleOp
-public class main extends OpMode {
-
+@Autonomous
+public class weakSideOneTipAuto extends OpMode {
+    //turret and shooter stuff
     nectarPID nectars = new nectarPID();
     pollenPID pollens = new pollenPID();
 
-    Pose startPose = new Pose(72, 72 , Math.toRadians(90));
     Servo shooterGate;
-    int shooterCounter = 0;
+    ElapsedTime timer = new ElapsedTime();
 
-    double nectarkP = 0.0071;
-    double nectarkI = 0.0002;
-    double nectarkD = 0;
-    double nectarkFriction = 0.0570;
-    double pollenkP = 0.003;
+    int shooterCounter = 0;
+    double minNectarAngle = 10;
+    double maxNectarAngle = 350;
+    double minPollenAngle = 10;
+    double maxPollenAngle = 350;
+    double nectarkP = 0.0022;
+    double nectarkI = 0.000;
+    double nectarkD = 0.0038;
+    double nectarkFriction = 0.065;
+    double pollenkP = 0.0022;
     double pollenkI = 0.000;
-    double pollenkD = 0;
-    double pollenkFriction = 0.0450;
+    double pollenkD = 0.0017;
+    double pollenkFriction = 0.055;
     Servo nectarTurret;
     AnalogInput nectarEncoder;
     Servo pollenTurret;
@@ -77,29 +96,157 @@ public class main extends OpMode {
     double pollenCurrentEstimate = 0;
 
     private Follower follower;
-    ElapsedTime timer = new ElapsedTime();
 
+
+    private final PoseFactory p = PoseFactory.degrees();
+
+    private final Pose startPose = p.of(56.5,9, 90);
+    private final Pose readyFlower4 = p.of(15.5, 46, 180);
+    private final Pose intakeFlower4 = p.of(13,46, 180 );
+
+    private final Pose shootFlower4 = p.of(48, 116, 270);
+    private final Pose readyFlower1 = p.of(48, 127, 90);
+    private final Pose intakeFlower1 = p.of(48, 130.5, 90);
+    private final Pose readyShootFlower1 = p.of(48, 125.5, 90);
+    private final Pose shootFlower1 = p.of(48, 116, 270);
+
+    private final Pose park = p.of(12, 82, 180);
+
+    Command lowerFlowerSlope = instant(()-> flowerSlope.setPosition(0));
+    Command raiseFlowerSlope = instant(()-> flowerSlope.setPosition(1));
+
+    Command openShooterGate = instant(()-> shooterGate.setPosition(1));
+    Command closeShooterGate = instant(()-> shooterGate.setPosition(0));
+    Command sorterIn = instant(()-> sorter.setPower(1));
+    Command sorterStop = instant(()-> sorter.setPower(0));
+    Command intakeIn = instant(()-> intake.setPower(1));
+    Command intakeStop = instant(()-> intake.setPower(0));
+
+    Command pauseForShooter = waitMs(2000);
+    Command waitForShooter = waitUntil(()-> pollenShooter.getVelocity() > 0.95 * pollenTargetVel);
+    Command pauseForIntake = waitMs(3000);
+
+
+    private Path toFlower4(){
+        return line(startPose, readyFlower4).linear(startPose, readyFlower4);
+    }
+
+
+    private Path intakingFlower4(){
+        return line(readyFlower4, intakeFlower4).linear(readyFlower4, intakeFlower4);
+    }
+    private Path toShootFlower4(){
+        return line(intakeFlower4, shootFlower4).linear(intakeFlower4, shootFlower4);
+    }
+    private Path toFlower1(){
+        return line(shootFlower4, readyFlower1).linear(shootFlower4, readyFlower1);
+    }
+
+    private Path intakingFlower1(){
+        return line(readyFlower1, intakeFlower1).linear(readyFlower1, intakeFlower1);
+    }
+    private Path readyToShootFlower1(){
+        return line(intakeFlower1, readyShootFlower1).linear(intakeFlower1, readyShootFlower1);
+    }
+    private Path shootingFlower1(){
+        return line(readyShootFlower1, shootFlower1).linear(readyShootFlower1, shootFlower1);
+    }
+    private Path parking(){
+        return line(shootFlower1, park).linear(shootFlower1, park);
+    }
+
+
+    Command shootInitial = sequential(
+            intakeIn,
+            sorterIn,
+            waitForShooter,
+            openShooterGate,
+            pauseForShooter,
+            closeShooterGate
+    );
+    Command toFlower4Complete = parallel(
+            follow(follower, toFlower4()),
+            lowerFlowerSlope
+    );
+
+    Command intakeFlower4Complete = sequential(
+            follow(follower, intakingFlower4())
+    );
+    Command shootFlower4Complete = sequential(
+            pauseForIntake,
+            follow(follower, toShootFlower4()),
+            waitForShooter,
+            openShooterGate,
+            pauseForShooter,
+            closeShooterGate
+    );
+    Command toFlower1Complete = sequential(
+            follow(follower, toFlower1())
+    );
+    Command intakeFlower1Complete = sequential(
+            follow(follower, intakingFlower1())
+    );
+    Command readyShootFlower1Complete = sequential(
+            pauseForIntake,
+            follow(follower, readyToShootFlower1())
+    );
+    Command shootFlower1Complete = sequential(
+            follow(follower, shootingFlower1()),
+            waitForShooter,
+            openShooterGate,
+            pauseForShooter,
+            closeShooterGate
+    );
+    Command parkingComplete = parallel(
+            follow(follower, parking()),
+            raiseFlowerSlope
+    );
+
+
+
+
+    private Command autoRoutine(){
+        return sequential(
+                shootInitial,
+                toFlower4Complete,
+                intakeFlower4Complete,
+                shootFlower4Complete,
+                toFlower1Complete,
+                intakeFlower1Complete,
+                readyShootFlower1Complete,
+                shootFlower1Complete,
+                parkingComplete
+        );
+    }
 
     @Override
     public void init() {
-
+        Scheduler.reset();
+        flowerSlope = hardwareMap.get(Servo.class, "flowerSlope");
+        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
+        sorter = hardwareMap.get(DcMotor.class, "sorter");
+        intake = hardwareMap.get(DcMotor.class, "intake");
         pollenShooter = hardwareMap.get(DcMotorEx.class, "pollenShooter");
         pollenTurret = hardwareMap.get(Servo.class, "turretPollen");
         pollenEncoder = hardwareMap.get(AnalogInput.class, "pollenEncoder");
         nectarShooter = hardwareMap.get(DcMotorEx.class, "nectarShooter");
         nectarTurret = hardwareMap.get(Servo.class, "turretNectar");
         nectarEncoder = hardwareMap.get(AnalogInput.class, "nectarEncoder");
-        sorter = hardwareMap.get(DcMotor.class, "sorter");
-        intake = hardwareMap.get(DcMotor.class, "intake");
-        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
-        flowerSlope = hardwareMap.get(Servo.class, "flowerSlope");
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
         follower.update();
     }
 
     @Override
+    public void start(){
+        timer.reset();
+        schedule(autoRoutine());
+    }
+
+    @Override
     public void loop() {
+        follower.update();
+        Scheduler.execute();
         Pose robotPose = follower.pose();
         x = robotPose.x();
         y = robotPose.y();
@@ -121,9 +268,18 @@ public class main extends OpMode {
         double nectarYDiff = targetY-nectarY;
         double nectarToGoalRad = (Math.atan2(nectarYDiff,nectarXDiff)-heading);
         nectarToGoalRad = (nectarToGoalRad % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+        telemetry.addData("nectar angle: ", Math.toDegrees(nectarToGoalRad));
         double targetNectarAngle = (Math.toDegrees(nectarToGoalRad))*-1 + 360;
         if(targetNectarAngle < 0){
             targetNectarAngle +=360;
+        }
+        if(targetNectarAngle > 180){
+            targetNectarAngle-=180;
+        } else if (targetNectarAngle <= 180) {
+            targetNectarAngle+=180;
+        }
+        if(targetNectarAngle<=minNectarAngle || targetNectarAngle >= maxNectarAngle){
+            targetNectarAngle = 180;
         }
         double nectarVoltage = nectarEncoder.getVoltage();
         double nectarAngle = (nectarVoltage/3.300538)*360.0;
@@ -146,7 +302,7 @@ public class main extends OpMode {
         if(Math.abs(nectarError) < 2){
             nectarkFriction = 0;
         } else {
-            nectarkFriction = 0.057;
+            nectarkFriction = 0.065;
         }
 
 
@@ -172,8 +328,8 @@ public class main extends OpMode {
         distanceToGoalNectar = Math.sqrt(Math.pow((57.5-nectarX), 2) + Math.pow((targetY-nectarY), 2));
 
         telemetry.addData("Distance to Goal", Math.sqrt(Math.pow((57.5-x), 2) + Math.pow((52.5-y), 2)));
-        pollenTargetVel= 0.181509 * distanceToGoalPollen * distanceToGoalPollen - 13.53937 * distanceToGoalPollen + 1750.40352;
-        nectarTargetVel = -0.13977 * distanceToGoalNectar * distanceToGoalNectar + 17.31034 * distanceToGoalNectar + 1028.93977;
+        pollenTargetVel= -0.0553452 * distanceToGoalPollen * distanceToGoalPollen - 3.06417 * distanceToGoalPollen -1298.16673;
+        nectarTargetVel = -0.121927 * distanceToGoalNectar * distanceToGoalNectar + 26.48003 * distanceToGoalNectar + 753.82619;
         double pollenXDiff = targetX-pollenX;
         double pollenYDiff = targetY-pollenY;
         double pollenToGoalRad = Math.atan2(pollenYDiff, pollenXDiff) - heading;
@@ -181,6 +337,14 @@ public class main extends OpMode {
         double targetPollenAngle = (Math.toDegrees(pollenToGoalRad))*-1 + 360;
         if(targetPollenAngle < 0){
             targetPollenAngle +=360;
+        }
+        if(targetPollenAngle > 180){
+            targetPollenAngle-=180;
+        } else if (targetPollenAngle <= 180) {
+            targetPollenAngle+=180;
+        }
+        if(targetPollenAngle<=minPollenAngle || targetPollenAngle >= maxPollenAngle){
+            targetPollenAngle = 180;
         }
         double pollenVoltage = pollenEncoder.getVoltage();
         double pollenAngle = (pollenVoltage /3.300538)*360.0;
@@ -203,7 +367,7 @@ public class main extends OpMode {
         if(Math.abs(pollenError) < 2){
             pollenkFriction = 0;
         } else {
-            pollenkFriction = 0.05;
+            pollenkFriction = 0.055;
         }
 
 
@@ -225,44 +389,8 @@ public class main extends OpMode {
 
         pollenLastError = pollenError;
         pollenLastAngle = pollenAngle;
-        follower.manual(
-                -gamepad1.left_stick_y,
-                -gamepad1.left_stick_x,
-                -gamepad1.right_stick_x
-        );
-        follower.update();
-
-        if(gamepad1.aWasPressed()){
-            shooterGate.setPosition(shooterCounter%2);
-            shooterCounter++;
-        }
-        if(gamepad2.left_trigger > 0){
-            sorter.setPower(1);
-            intake.setPower(1);
-        }
-        if(gamepad2.right_trigger > 0){
-            sorter.setPower(-1);
-            intake.setPower(-1);
-        }
-        if(gamepad2.right_trigger == 0 && gamepad2.left_trigger == 0){
-            sorter.setPower(0);
-            intake.setPower(0);
-        }
-        if(gamepad1.bWasPressed()){
-            flowerSlope.setPosition(flowerSlopeIndicator%2);
-            flowerSlopeIndicator++;
-        }
-        if(gamepad1.rightBumperWasPressed()){
-            follower.setPose(new Pose(8.25, 137, Math.toRadians(0)));
-            follower.update();
-        }
-
-
-
         nectarShooter.setPower(nectars.nectarOut(nectarTargetVel, nectarShooter.getVelocity()));
         pollenShooter.setPower(pollens.pollenOut(pollenTargetVel, pollenShooter.getVelocity()));
         timer.reset();
-
     }
-
 }

@@ -80,7 +80,7 @@ public class logiTechTesting extends OpMode {
                 hiveFaceUp = false;
             }
         }
-        if(currentDetections.size() == 0){
+        if(currentDetections.isEmpty()){
             hiveFaceUp = false;
         }
 

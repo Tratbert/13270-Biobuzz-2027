@@ -32,18 +32,43 @@ public class soloAuto extends OpMode {
     //turret and shooter stuff
     nectarPID nectars = new nectarPID();
     pollenPID pollens = new pollenPID();
-    double nectarkP = 0.0071;
-    double nectarkI = 0.0002;
-    double nectarkD = 0;
-    double nectarkFriction = 0.0570;
-    double pollenkP = 0.003;
+
+    Servo shooterGate;
+    ElapsedTime timer = new ElapsedTime();
+
+    int shooterCounter = 0;
+    double minNectarAngle = 10;
+    double maxNectarAngle = 350;
+    double minPollenAngle = 10;
+    double maxPollenAngle = 350;
+    double nectarkP = 0.0022;
+    double nectarkI = 0.000;
+    double nectarkD = 0.0038;
+    double nectarkFriction = 0.065;
+    double pollenkP = 0.0022;
     double pollenkI = 0.000;
-    double pollenkD = 0;
-    double pollenkFriction = 0.0450;
+    double pollenkD = 0.0017;
+    double pollenkFriction = 0.055;
     Servo nectarTurret;
     AnalogInput nectarEncoder;
     Servo pollenTurret;
     AnalogInput pollenEncoder;
+
+    Servo flowerSlope;
+    int flowerSlopeIndicator = 0;
+    double nectarOrPollen = 0.6;
+
+    double x = 72;
+    double y = 72;
+    double heading = Math.toRadians(90);
+
+
+
+    double pollenX = x + 7.81205*Math.cos(heading + Math.toRadians(140.194429));
+    double pollenY = y + 7.81205*Math.sin(heading + Math.toRadians(140.194429));
+    double nectarX = x + 6.800735*Math.cos(heading + Math.toRadians(216.0273734));
+    double nectarY = y + 6.800735*Math.sin(heading + Math.toRadians(216.0273734));
+
     double targetX = 57.5;
     double targetY = 52.5;
     double distanceToGoalNectar = 0;
@@ -52,6 +77,9 @@ public class soloAuto extends OpMode {
     double pollenTargetVel = 0;
     DcMotorEx nectarShooter;
     DcMotorEx pollenShooter;
+
+    DcMotor sorter;
+    DcMotor intake;
     double nectarIntegralSum = 0;
     double nectarLastError = 0;
     double nectarLastAngle = 0;
@@ -66,19 +94,9 @@ public class soloAuto extends OpMode {
     double pollenA = 1;
     double pollenPreviousEstimate = 0;
     double pollenCurrentEstimate = 0;
-    ElapsedTime timer = new ElapsedTime();
-    double x = 72;
-    double y = 72;
-    double heading = Math.toRadians(90);
-
-    //routing and everything else
 
     private Follower follower;
 
-    Servo flowerSlope;
-    Servo shooterGate;
-    DcMotor intake;
-    DcMotor sorter;
 
     private final PoseFactory p = PoseFactory.degrees();
 
@@ -86,16 +104,16 @@ public class soloAuto extends OpMode {
     private final Pose readyFlower4 = p.of(15.5, 46, 180);
     private final Pose intakeFlower4 = p.of(13,46, 180 );
 
-    private final Pose shootFlower4 = p.of(36, 120, 270);
+    private final Pose shootFlower4 = p.of(48, 116, 270);
     private final Pose readyFlower1 = p.of(48, 127, 90);
     private final Pose intakeFlower1 = p.of(48, 130.5, 90);
     private final Pose readyShootFlower1 = p.of(48, 125.5, 90);
-    private final Pose shootFlower1 = p.of(24, 120, 270);
+    private final Pose shootFlower1 = p.of(48, 116, 270);
 
     private final Pose park = p.of(12, 82, 180);
 
-    Command lowerFlowerSlope = instant(()-> flowerSlope.setPosition(1));
-    Command raiseFlowerSlope = instant(()-> flowerSlope.setPosition(0));
+    Command lowerFlowerSlope = instant(()-> flowerSlope.setPosition(0));
+    Command raiseFlowerSlope = instant(()-> flowerSlope.setPosition(1));
 
     Command openShooterGate = instant(()-> shooterGate.setPosition(1));
     Command closeShooterGate = instant(()-> shooterGate.setPosition(0));
@@ -104,9 +122,9 @@ public class soloAuto extends OpMode {
     Command intakeIn = instant(()-> intake.setPower(1));
     Command intakeStop = instant(()-> intake.setPower(0));
 
-    Command pauseForShooter = waitMs(1000);
-    Command waitForShooter = waitUntil(()-> pollenShooter.getVelocity() > 0.8 * pollenTargetVel);
-    Command pauseForIntake = waitMs(1500);
+    Command pauseForShooter = waitMs(2000);
+    Command waitForShooter = waitUntil(()-> pollenShooter.getVelocity() > 0.95 * pollenTargetVel);
+    Command pauseForIntake = waitMs(3000);
 
 
     private Path toFlower4(){
@@ -168,7 +186,7 @@ public class soloAuto extends OpMode {
     Command intakeFlower1Complete = sequential(
             follow(follower, intakingFlower1())
     );
-    Command readyShootFlower4Complete = sequential(
+    Command readyShootFlower1Complete = sequential(
             pauseForIntake,
             follow(follower, readyToShootFlower1())
     );
@@ -191,10 +209,13 @@ public class soloAuto extends OpMode {
         return sequential(
                 shootInitial,
                 toFlower4Complete,
-                follow(follower, intakingFlower4()),
+                intakeFlower4Complete,
+                shootFlower4Complete,
                 toFlower1Complete,
-                follow(follower, intakingFlower1()),
-                nectarPathComplete
+                intakeFlower1Complete,
+                readyShootFlower1Complete,
+                shootFlower1Complete,
+                parkingComplete
         );
     }
 
@@ -251,6 +272,14 @@ public class soloAuto extends OpMode {
         if(targetNectarAngle < 0){
             targetNectarAngle +=360;
         }
+        if(targetNectarAngle > 180){
+            targetNectarAngle-=180;
+        } else if (targetNectarAngle <= 180) {
+            targetNectarAngle+=180;
+        }
+        if(targetNectarAngle<=minNectarAngle || targetNectarAngle >= maxNectarAngle){
+            targetNectarAngle = 180;
+        }
         double nectarVoltage = nectarEncoder.getVoltage();
         double nectarAngle = (nectarVoltage/3.300538)*360.0;
         double nectarError = targetNectarAngle-nectarAngle;
@@ -269,10 +298,10 @@ public class soloAuto extends OpMode {
 
         double nectarOut = (nectarkP*nectarError) + (nectarkI*nectarIntegralSum) + (nectarkD* nectarDerivitive);
         telemetry.addData("Nectar Out" , nectarOut);
-        if(Math.abs(nectarError) < 3){
+        if(Math.abs(nectarError) < 2){
             nectarkFriction = 0;
         } else {
-            nectarkFriction = 0.057;
+            nectarkFriction = 0.065;
         }
 
 
@@ -298,8 +327,8 @@ public class soloAuto extends OpMode {
         distanceToGoalNectar = Math.sqrt(Math.pow((57.5-nectarX), 2) + Math.pow((targetY-nectarY), 2));
 
         telemetry.addData("Distance to Goal", Math.sqrt(Math.pow((57.5-x), 2) + Math.pow((52.5-y), 2)));
-        pollenTargetVel= 0.181509 * distanceToGoalPollen * distanceToGoalPollen - 13.53937 * distanceToGoalPollen + 1750.40352;
-        nectarTargetVel = -0.13977 * distanceToGoalNectar * distanceToGoalNectar + 17.31034 * distanceToGoalNectar + 1028.93977;
+        pollenTargetVel= -0.0553452 * distanceToGoalPollen * distanceToGoalPollen - 3.06417 * distanceToGoalPollen -1298.16673;
+        nectarTargetVel = -0.121927 * distanceToGoalNectar * distanceToGoalNectar + 26.48003 * distanceToGoalNectar + 753.82619;
         double pollenXDiff = targetX-pollenX;
         double pollenYDiff = targetY-pollenY;
         double pollenToGoalRad = Math.atan2(pollenYDiff, pollenXDiff) - heading;
@@ -307,6 +336,14 @@ public class soloAuto extends OpMode {
         double targetPollenAngle = (Math.toDegrees(pollenToGoalRad))*-1 + 360;
         if(targetPollenAngle < 0){
             targetPollenAngle +=360;
+        }
+        if(targetPollenAngle > 180){
+            targetPollenAngle-=180;
+        } else if (targetPollenAngle <= 180) {
+            targetPollenAngle+=180;
+        }
+        if(targetPollenAngle<=minPollenAngle || targetPollenAngle >= maxPollenAngle){
+            targetPollenAngle = 180;
         }
         double pollenVoltage = pollenEncoder.getVoltage();
         double pollenAngle = (pollenVoltage /3.300538)*360.0;
@@ -326,10 +363,10 @@ public class soloAuto extends OpMode {
 
         double pollenOut = (pollenkP*pollenError) + (pollenkI*pollenIntegralSum) + (pollenkD* pollenDerivitive);
         telemetry.addData("pollenOut" , pollenOut);
-        if(Math.abs(pollenError) < 3){
+        if(Math.abs(pollenError) < 2){
             pollenkFriction = 0;
         } else {
-            pollenkFriction = 0.0450;
+            pollenkFriction = 0.055;
         }
 
 
