@@ -23,8 +23,8 @@ public class logiTechTesting extends OpMode {
 
     VisionPortal myVisionPortal;
 
-    private DigitalChannel greenLED;
-    private DigitalChannel redLED;
+//    private DigitalChannel greenLED;
+//    private DigitalChannel redLED;
 
     int aprilTagId;
 
@@ -33,12 +33,12 @@ public class logiTechTesting extends OpMode {
     @Override
     public void init() {
 
-        greenLED = hardwareMap.get(DigitalChannel.class, "greenLED");
-        redLED = hardwareMap.get(DigitalChannel.class, "redLED");
-        greenLED.setMode(DigitalChannel.Mode.OUTPUT);
-        redLED.setMode(DigitalChannel.Mode.OUTPUT);
-        redLED.setState(true);
-        greenLED.setState(false);
+//        greenLED = hardwareMap.get(DigitalChannel.class, "greenLED");
+//        redLED = hardwareMap.get(DigitalChannel.class, "redLED");
+//        greenLED.setMode(DigitalChannel.Mode.OUTPUT);
+//        redLED.setMode(DigitalChannel.Mode.OUTPUT);
+//        redLED.setState(true);
+//        greenLED.setState(false);
 
 
 
@@ -59,6 +59,7 @@ public class logiTechTesting extends OpMode {
                 .build();
 
     }
+    int photonumber = 0;
 
     @Override
     public void loop() {
@@ -83,13 +84,20 @@ public class logiTechTesting extends OpMode {
         if(currentDetections.isEmpty()){
             hiveFaceUp = false;
         }
+        if(gamepad1.aWasPressed()){
+            String fileName = String.format("/sdcard/FIRST/selfie_%03d.png", photonumber);
+            myVisionPortal.saveNextFrameRaw(fileName);
+            telemetry.addData("Selfie taken: ", fileName);
+            photonumber++;
+        }
 
 
         telemetry.addData("April Tag ID: ", aprilTagId);
-
-        greenLED.setState(hiveFaceUp);
-        redLED.setState(!hiveFaceUp);
-
+        telemetry.addData("photo number: ", photonumber);
+//
+//        greenLED.setState(hiveFaceUp);
+//        redLED.setState(!hiveFaceUp);
+//
         telemetry.addData("Hive Up: ", hiveFaceUp);
 
     }

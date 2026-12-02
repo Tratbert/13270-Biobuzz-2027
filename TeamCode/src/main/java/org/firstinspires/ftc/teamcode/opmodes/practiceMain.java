@@ -83,6 +83,37 @@ public class practiceMain extends OpMode {
 
     private Follower follower;
     ElapsedTime timer = new ElapsedTime();
+    ElapsedTime shooterTimer = new ElapsedTime();
+
+    enum ShootGateState{
+        IDLE,
+        OPEN,
+        CLOSE,
+        DONE
+    }
+    ShootGateState shootGateState = ShootGateState.IDLE;
+    public void startShootGateState(){
+        shooterTimer.reset();
+        shootGateState = ShootGateState.OPEN;
+    }
+    public void updateShootGate(){
+        switch(shootGateState){
+            case OPEN:
+                shooterGate.setPosition(1);
+                if(shooterTimer.milliseconds() > 2500){
+                    shooterTimer.reset();
+                    shootGateState= ShootGateState.CLOSE;
+                }
+                break;
+            case CLOSE:
+                shooterGate.setPosition(0);
+                shootGateState = ShootGateState.DONE;
+                break;
+            case DONE:
+                shootGateState = ShootGateState.IDLE;
+                break;
+        }
+    }
 
 
     @Override
@@ -207,6 +238,7 @@ public class practiceMain extends OpMode {
         if(targetPollenAngle<=minPollenAngle || targetPollenAngle >= maxPollenAngle){
             targetPollenAngle = 180;
         }
+        telemetry.addData("Target Pollen Angle: ", targetPollenAngle);
         double pollenVoltage = pollenEncoder.getVoltage();
         double pollenAngle = (pollenVoltage /3.300538)*360.0;
         double pollenError = targetPollenAngle -pollenAngle;
@@ -260,8 +292,7 @@ public class practiceMain extends OpMode {
         follower.update();
 
         if(gamepad1.aWasPressed()){
-            shooterGate.setPosition(shooterCounter%2);
-            shooterCounter++;
+            startShootGateState();
         }
         telemetry.addData("shooter gate pose: ", shooterGate.getPosition());
 
@@ -294,8 +325,9 @@ public class practiceMain extends OpMode {
         telemetry.addData("pollen target vel: ", pollenTargetVel);
         telemetry.addData("nectar vel: ", nectarShooter.getVelocity());
         telemetry.addData("pollen vel: ", pollenShooter.getVelocity());
-        nectarShooter.setPower(nectars.nectarOut(nectarTargetVel, nectarShooter.getVelocity()));
-        pollenShooter.setPower(pollens.pollenOut(pollenTargetVel, pollenShooter.getVelocity()));
+        nectarShooter.setPower(nectars.nectarOut(-nectarTargetVel, nectarShooter.getVelocity()));
+        pollenShooter.setPower(pollens.pollenOut(-pollenTargetVel, pollenShooter.getVelocity()));
+        updateShootGate();
         timer.reset();
 
     }
