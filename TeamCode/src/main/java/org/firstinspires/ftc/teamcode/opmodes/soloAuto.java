@@ -106,13 +106,13 @@ public class soloAuto extends OpMode {
     private final Pose startPose = p.of(57,9, 90);
 
     private final Pose scorePreloadPose = p.of(60.5, 33, 90);
-    private final Pose readyFlower4 = p.of(23, 50, 180);
-    private final Pose intakeFlower4 = p.of(21,50, 180 );
+    private final Pose readyFlower4 = p.of(23, 49.5, 180);
+    private final Pose intakeFlower4 = p.of(21,49.5, 180 );
     private final Pose readyShootFlower4 = p.of(24, 144-20, 270);
 
     private final Pose shootFlower4 = p.of(60.5, 144-20, 270);
-    private final Pose readyFlower1 = p.of(40, 126, 90);
-    private final Pose intakeFlower1 = p.of(40, 128, 90);
+    private final Pose readyFlower1 = p.of(41, 126, 90);
+    private final Pose intakeFlower1 = p.of(41, 128, 90);
     private final Pose readyShootFlower1 = p.of(48, 125.5, 90);
     private final Pose shootFlower1 = p.of(60.5, 144-20, 270);
 
@@ -144,12 +144,14 @@ public class soloAuto extends OpMode {
     Command closeShooterGate = instant(()-> shooterGate.setPosition(0.5));
     Command sorterIn = instant(()-> sorter.setPower(-1));
     Command sorterStop = instant(()-> sorter.setPower(0));
+    Command sorterSlightOut =instant(()-> sorter.setPower(0.1));
     Command intakeIn = instant(()-> intake.setPower(-1));
     Command intakeStop = instant(()-> intake.setPower(0));
 
     Command pauseForShooter = waitMs(2000);
+    Command waityBity = waitMs(500);
     Command waitForShooter = waitUntil(()-> pollenShooter.getVelocity() > 0.95 * pollenTargetVel);
-    Command pauseForIntake = waitMs(3000);
+    Command pauseForIntake = waitMs(2500);
 
     private Path scoringPreloads(){
         return line(startPose, scorePreloadPose).linear(startPose,scorePreloadPose);
@@ -222,6 +224,7 @@ public class soloAuto extends OpMode {
 
     private Command autoRoutine(){
         return sequential(
+                waityBity,
                 follow(follower, scoringPreloads()),
                 shootInitial,
                 lowerFlowerSlope,
@@ -230,7 +233,9 @@ public class soloAuto extends OpMode {
                 intakeIn,
                 follow(follower, intakingFlower4()),
                 pauseForIntake,
+                sorterSlightOut,
                 follow(follower, readytoShootFlower4()),
+                sorterIn,
                 follow(follower, toShootFlower4()),
                 shootFlower4Complete,
                 follow(follower, toFlower1()),
@@ -358,7 +363,7 @@ public class soloAuto extends OpMode {
         telemetry.addData("pollen target vel: ", pollenTargetVel);
         telemetry.addData("nectar vel: ", nectarVel);
         telemetry.addData("pollen vel: ", pollenVel);
-        pollenTargetVel = -1440;
+        pollenTargetVel = -1450;
         nectarTargetVel = 0;
         nectarShooter.setPower(nectars.nectarOut(nectarTargetVel, nectarVel));
         pollenShooter.setPower(pollens.pollenOut(pollenTargetVel, pollenVel));

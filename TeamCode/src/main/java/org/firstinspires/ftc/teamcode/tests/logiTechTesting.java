@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.tests;
 
+import android.annotation.SuppressLint;
 import android.util.Size;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -15,6 +16,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.List;
+import java.util.Locale;
 
 @TeleOp
 public class logiTechTesting extends OpMode {
@@ -41,7 +43,7 @@ public class logiTechTesting extends OpMode {
 //        greenLED.setState(false);
 
 
-
+//
         myAprilTagProcessor = new AprilTagProcessor.Builder()
                 .setDrawTagID(true)
                 .setDrawTagOutline(true)
@@ -55,8 +57,8 @@ public class logiTechTesting extends OpMode {
                 .setCameraResolution(new Size(640, 480))
                 .setStreamFormat(VisionPortal.StreamFormat.YUY2)
                 .enableLiveView(true)
-                .setAutoStopLiveView(true)
                 .build();
+        telemetry.addLine("Camera initializing...");
 
     }
     int photonumber = 0;
@@ -84,21 +86,35 @@ public class logiTechTesting extends OpMode {
         if(currentDetections.isEmpty()){
             hiveFaceUp = false;
         }
+        VisionPortal.CameraState cameraState = myVisionPortal.getCameraState();
+        telemetry.addData("Camera State: ", cameraState);
+
         if(gamepad1.aWasPressed()){
-            String fileName = String.format("/sdcard/FIRST/selfie_%03d.png", photonumber);
-            myVisionPortal.saveNextFrameRaw(fileName);
-            telemetry.addData("Selfie taken: ", fileName);
-            photonumber++;
+            if(cameraState == VisionPortal.CameraState.STREAMING){
+                @SuppressLint("SdCardPath") String fileName = String.format(
+                        Locale.US,
+                        "/sdcard/FIRST/robot_capture_%03d.png",
+                        photonumber
+                );
+
+                myVisionPortal.saveNextFrameRaw(fileName);
+                telemetry.addData("Capture requested", fileName);
+                photonumber++;
+                telemetry.addLine("Flicked lol");
+            } else {
+                telemetry.addLine("Camera is not streaming");
+            }
         }
-
-
+        telemetry.addData("Photo Number: ", photonumber);
+//
+//
         telemetry.addData("April Tag ID: ", aprilTagId);
-        telemetry.addData("photo number: ", photonumber);
-//
-//        greenLED.setState(hiveFaceUp);
-//        redLED.setState(!hiveFaceUp);
-//
+//        telemetry.addData("photo number: ", photonumber);
+////
+////        greenLED.setState(hiveFaceUp);
+////        redLED.setState(!hiveFaceUp);
+////
         telemetry.addData("Hive Up: ", hiveFaceUp);
-
+        telemetry.update();
     }
 }
