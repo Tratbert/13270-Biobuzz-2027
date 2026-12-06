@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import java.util.Arrays;
 
@@ -14,12 +15,14 @@ public class shootingRanging extends OpMode {
 
     DcMotor sorter;
     DcMotor intake;
+    Servo shooterGate;
 
     double[] P_Kv_Ks = {0,0,0};
 
     double[] values = {0.0001,0.001, 0.01, 0.1, 1, 10};
 
     int[] targetVelTable = {1,10,100,1000};
+    int shooterGateControl = 0;
     int velTableSteps =0;
 
     int indicator = 0;
@@ -36,9 +39,10 @@ public class shootingRanging extends OpMode {
 
     @Override
     public void init() {
-        shooter = hardwareMap.get(DcMotorEx.class, "pollenShooter");
+        shooter = hardwareMap.get(DcMotorEx.class, "nectarShooter");
         intake = hardwareMap.get(DcMotor.class, "intake");
         sorter = hardwareMap.get(DcMotor.class, "sorter");
+        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
     }
 
     @Override
@@ -98,6 +102,10 @@ public class shootingRanging extends OpMode {
         if(gamepad2.right_trigger == 0 && gamepad2.left_trigger == 0){
             sorter.setPower(0);
             intake.setPower(0);
+        }
+        if(gamepad2.aWasPressed()){
+            shooterGate.setPosition(shooterGateControl%2);
+            shooterGateControl++;
         }
 
 

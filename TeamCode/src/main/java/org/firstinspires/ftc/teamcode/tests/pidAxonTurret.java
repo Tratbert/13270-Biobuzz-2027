@@ -60,8 +60,8 @@ public class pidAxonTurret extends OpMode {
 
     @Override
     public void init() {
-        nectarTurret = hardwareMap.get(Servo.class, "turretPollen");
-        nectarEncoder = hardwareMap.get(AnalogInput.class, "pollenEncoder");
+        nectarTurret = hardwareMap.get(Servo.class, "turretNectar");
+        nectarEncoder = hardwareMap.get(AnalogInput.class, "nectarEncoder");
     }
 
     public void start(){

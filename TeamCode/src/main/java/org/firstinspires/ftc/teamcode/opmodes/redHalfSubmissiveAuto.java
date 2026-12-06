@@ -90,7 +90,7 @@ public class redHalfSubmissiveAuto extends OpMode {
     double distanceToGoalNectar = 0;
     double distanceToGoalPollen = 0;
     double nectarTargetVel = 0;
-    double pollenTargetVel = -1440;
+    double pollenTargetVel = -1437;
     DcMotorEx nectarShooter;
     DcMotorEx pollenShooter;
 
@@ -120,13 +120,13 @@ public class redHalfSubmissiveAuto extends OpMode {
 
     private final Pose seeAprilTag = p.of(50, 106.5,270);
 
-    private final Pose scorePreloadPose = p.of(57, 123.5, 270);
-    private final Pose readyFlower1 = p.of(38.5, 110, 90);
-    private final Pose intakeFlower1 = p.of(38.5,122, 90 );
+    private final Pose scorePreloadPose = p.of(53, 116, 270);
+    private final Pose readyFlower1 = p.of(39, 110, 90);
+    private final Pose intakeFlower1 = p.of(39,122, 90 );
 
-    private final Pose shootFlower1 = p.of(57, 123.5, 270);
+    private final Pose shootFlower1 = p.of(53, 116, 270);
 
-    private final Pose park = p.of(15, 123.5, 180);
+    private final Pose park = p.of(15, 120, 180);
 
 
 
@@ -175,7 +175,7 @@ public class redHalfSubmissiveAuto extends OpMode {
     Command intakeIn = instant(()-> intake.setPower(-1));
     Command intakeStop = instant(()-> intake.setPower(0));
 
-    Command pauseForShooter = waitMs(2000);
+    Command pauseForShooter = waitMs(3000);
     Command waitForShooter = waitUntil(()-> pollenShooter.getVelocity() > 0.95 * pollenTargetVel);
     Command pauseForIntake = waitMs(3000);
 
@@ -233,8 +233,8 @@ public class redHalfSubmissiveAuto extends OpMode {
 
     private Command autoRoutine(){
         return sequential(
-                follow(follower, seeingTip()),
                 sorterIn,
+                follow(follower, seeingTip()),
                 waitForTip,
                 follow(follower, scoringPreloads()),
                 shootInitial,
@@ -380,7 +380,7 @@ public class redHalfSubmissiveAuto extends OpMode {
         telemetry.addData("pollen target vel: ", pollenTargetVel);
         telemetry.addData("nectar vel: ", nectarVel);
         telemetry.addData("pollen vel: ", pollenVel);
-        pollenTargetVel = -1440;
+        pollenTargetVel = -1445;
         nectarTargetVel = 0;
         nectarShooter.setPower(nectars.nectarOut(nectarTargetVel, nectarVel));
         pollenShooter.setPower(pollens.pollenOut(pollenTargetVel, pollenVel));

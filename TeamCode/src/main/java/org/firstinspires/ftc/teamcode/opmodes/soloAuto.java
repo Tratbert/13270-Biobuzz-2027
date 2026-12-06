@@ -38,6 +38,8 @@ public class soloAuto extends OpMode {
 
     Servo shooterGate;
     ElapsedTime timer = new ElapsedTime();
+    double pollenTargetVel = -1445;
+
 
     int shooterCounter = 0;
     double minNectarAngle = 10;
@@ -77,7 +79,6 @@ public class soloAuto extends OpMode {
     double distanceToGoalNectar = 0;
     double distanceToGoalPollen = 0;
     double nectarTargetVel = 0;
-    double pollenTargetVel = -1440;
     DcMotorEx nectarShooter;
     DcMotorEx pollenShooter;
 
@@ -107,12 +108,12 @@ public class soloAuto extends OpMode {
 
     private final Pose scorePreloadPose = p.of(60.5, 33, 90);
     private final Pose readyFlower4 = p.of(23, 49.5, 180);
-    private final Pose intakeFlower4 = p.of(21,49.5, 180 );
+    private final Pose intakeFlower4 = p.of(20,49.5, 180 );
     private final Pose readyShootFlower4 = p.of(24, 144-20, 270);
 
     private final Pose shootFlower4 = p.of(60.5, 144-20, 270);
-    private final Pose readyFlower1 = p.of(41, 126, 90);
-    private final Pose intakeFlower1 = p.of(41, 128, 90);
+    private final Pose readyFlower1 = p.of(47.75, 125, 90);
+    private final Pose intakeFlower1 = p.of(47.75, 128.25, 90);
     private final Pose readyShootFlower1 = p.of(48, 125.5, 90);
     private final Pose shootFlower1 = p.of(60.5, 144-20, 270);
 
@@ -136,6 +137,7 @@ public class soloAuto extends OpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
         follower.update();
+        flowerSlope.setPosition(1);
     }
     Command lowerFlowerSlope = instant(()-> flowerSlope.setPosition(0));
     Command raiseFlowerSlope = instant(()-> flowerSlope.setPosition(1));
@@ -148,7 +150,9 @@ public class soloAuto extends OpMode {
     Command intakeIn = instant(()-> intake.setPower(-1));
     Command intakeStop = instant(()-> intake.setPower(0));
 
-    Command pauseForShooter = waitMs(2000);
+    Command setPollenTargetVel = instant(()-> pollenTargetVel = -1450);
+
+    Command pauseForShooter = waitMs(3000);
     Command waityBity = waitMs(500);
     Command waitForShooter = waitUntil(()-> pollenShooter.getVelocity() > 0.95 * pollenTargetVel);
     Command pauseForIntake = waitMs(2500);
@@ -196,9 +200,8 @@ public class soloAuto extends OpMode {
 //            waitForShooter,
             openShooterGate,
             pauseForShooter,
-            closeShooterGate,
-            sorterStop,
-            intakeStop
+            closeShooterGate
+
     );
 
 
@@ -233,9 +236,8 @@ public class soloAuto extends OpMode {
                 intakeIn,
                 follow(follower, intakingFlower4()),
                 pauseForIntake,
-                sorterSlightOut,
                 follow(follower, readytoShootFlower4()),
-                sorterIn,
+                setPollenTargetVel,
                 follow(follower, toShootFlower4()),
                 shootFlower4Complete,
                 follow(follower, toFlower1()),
@@ -363,10 +365,13 @@ public class soloAuto extends OpMode {
         telemetry.addData("pollen target vel: ", pollenTargetVel);
         telemetry.addData("nectar vel: ", nectarVel);
         telemetry.addData("pollen vel: ", pollenVel);
-        pollenTargetVel = -1450;
         nectarTargetVel = 0;
         nectarShooter.setPower(nectars.nectarOut(nectarTargetVel, nectarVel));
         pollenShooter.setPower(pollens.pollenOut(pollenTargetVel, pollenVel));
         timer.reset();
+    }
+    @Override
+    public void stop(){
+        storage.autonomousEndPose = follower.pose();
     }
 }

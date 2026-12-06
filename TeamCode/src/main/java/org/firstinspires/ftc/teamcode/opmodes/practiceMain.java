@@ -20,6 +20,8 @@ public class practiceMain extends OpMode {
     nectarPID nectars = new nectarPID();
     pollenPID pollens = new pollenPID();
 
+    boolean manualControl = false;
+
     Pose startPose = new Pose(72, 72 , Math.toRadians(90));
     Servo shooterGate;
     int shooterCounter = 0;
@@ -158,20 +160,23 @@ public class practiceMain extends OpMode {
         double nectarY = y + 6.5 * Math.sin(heading + Math.toRadians(222));
         double nectarXDiff = targetX-nectarX;
         double nectarYDiff = targetY-nectarY;
-        double nectarToGoalRad = (Math.atan2(nectarYDiff,nectarXDiff)-heading);
-        nectarToGoalRad = (nectarToGoalRad % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-        telemetry.addData("Nectar angle: ", Math.toDegrees(nectarToGoalRad));
-        double targetNectarAngle = (Math.toDegrees(nectarToGoalRad))*-1 + 360;
-        if(targetNectarAngle < 0){
-            targetNectarAngle +=360;
-        }
-        if(targetNectarAngle > 180){
-            targetNectarAngle-=180;
-        } else if (targetNectarAngle <= 180) {
-            targetNectarAngle+=180;
-        }
-        if(targetNectarAngle<=minNectarAngle || targetNectarAngle >= maxNectarAngle){
-            targetNectarAngle = 180;
+        double targetNectarAngle = 176;
+        if(!manualControl) {
+            double nectarToGoalRad = (Math.atan2(nectarYDiff, nectarXDiff) - heading);
+            nectarToGoalRad = (nectarToGoalRad % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+            telemetry.addData("Nectar angle: ", Math.toDegrees(nectarToGoalRad));
+            targetNectarAngle = (Math.toDegrees(nectarToGoalRad)) * -1 + 360;
+            if (targetNectarAngle < 0) {
+                targetNectarAngle += 360;
+            }
+            if (targetNectarAngle > 180) {
+                targetNectarAngle -= 180;
+            } else if (targetNectarAngle <= 180) {
+                targetNectarAngle += 180;
+            }
+            if (targetNectarAngle <= minNectarAngle || targetNectarAngle >= maxNectarAngle) {
+                targetNectarAngle = 180;
+            }
         }
         double nectarVoltage = nectarEncoder.getVoltage();
         double nectarAngle = (nectarVoltage/3.300538)*360.0;
@@ -220,8 +225,15 @@ public class practiceMain extends OpMode {
         distanceToGoalNectar = Math.sqrt(Math.pow((57.5-nectarX), 2) + Math.pow((targetY-nectarY), 2));
 
         telemetry.addData("Distance to Goal", Math.sqrt(Math.pow((57.5-x), 2) + Math.pow((52.5-y), 2)));
-        pollenTargetVel= 0.0553452 * distanceToGoalPollen * distanceToGoalPollen + 3.06417 * distanceToGoalPollen +1298.16673;
-        nectarTargetVel = 0.121927 * distanceToGoalNectar * distanceToGoalNectar - 26.48003 * distanceToGoalNectar - 753.82619;
+        if(!manualControl) {
+            pollenTargetVel = 0.0553452 * distanceToGoalPollen * distanceToGoalPollen + 3.06417 * distanceToGoalPollen + 1298.16673;
+            nectarTargetVel = 0.121927 * distanceToGoalNectar * distanceToGoalNectar - 26.48003 * distanceToGoalNectar - 753.82619;
+        }
+        if(manualControl){
+            pollenTargetVel = -1400;
+            nectarTargetVel = 1450;
+
+        }
         double pollenXDiff = targetX-pollenX;
         double pollenYDiff = targetY-pollenY;
         double pollenToGoalRad = Math.atan2(pollenYDiff, pollenXDiff) - heading;
